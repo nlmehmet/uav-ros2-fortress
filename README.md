@@ -15,6 +15,18 @@ The experiment evaluates the original recording, removes one pose from a copy an
 
 [First lesson and worked exercise](docs/lessons/01-telemetry.md) · [Architecture and Codex tool setup](context/ARCHITECTURE.md) · [Project goals](GOALS.md) · [Current milestone](context/CURRENT_TASK.md)
 
+## Phase 2 · ROS 2 sensor timing
+
+Does a late callback mean a measurement went missing? In [Lesson 2](docs/lessons/02-sensor-timing.md), trace one pose through the ROS bridge, match it to a virtual barometer reading and compare two clocks. Replay [80 recorded pairs](evidence/sensors.csv) without installing ROS.
+
+```bash
+python3 scripts/sensor_timing.py
+python3 scripts/sensor_timing.py --scenario callback_pause
+python3 scripts/test_sensor_timing.py -v
+```
+
+Both replays keep all 80 pairs. The tests also inject a missing pressure reading and a pressure offset. See the [worked results](docs/lessons/02-sensor-timing.md#change-one-thing-at-a-time) for the expected failures.
+
 ## Headless verification
 
 On Linux amd64 with Docker, run from the repository root:
@@ -24,7 +36,7 @@ scripts/install
 scripts/validate
 ```
 
-The validation script builds the `uav_lab` package with `colcon`, starts a fresh Gazebo server with an isolated network and checks the live ROS 2 pose stream. It prints a unique directory under `artifacts/` for the recorded `poses.csv` and the replay `report.json`. To repeat the analysis, pass the printed CSV path to `python3 scripts/aerolab.py`. GitHub Actions runs the same commands on Ubuntu 22.04 and retains the `stand-telemetry` artifact for 14 days.
+The validation script builds `uav_lab` with `colcon`, starts a fresh Gazebo server with an isolated network and checks both ROS 2 streams. The printed directory under `artifacts/` contains `poses.csv` and `report.json` for motion, plus `sensors.csv` and `timing.json` for sensor timing. Pass the path to `poses.csv` to `python3 scripts/aerolab.py` or the path to `sensors.csv` to `python3 scripts/sensor_timing.py` to repeat the analysis. GitHub Actions runs the same commands on Ubuntu 22.04 and retains the `stand-telemetry` artifact for 14 days.
 
 ## Interactive simulation
 
@@ -43,4 +55,4 @@ In another terminal with the workspace sourced, run `ros2 topic echo /uav_lab/ai
 
 [The stand model](src/uav_lab/worlds/uav_stand.sdf) starts the 1 kg airframe at 0.9 m and constrains it to one vertical axis. A 40 N/m spring and 4 N s/m damper oppose the motion. The equilibrium prediction is `0.9 − 9.81/40 = 0.65475 m`. The [live check](scripts/check_stand.py) requires increasing timestamps, measurable vertical travel, negligible lateral motion and a settled height within 10 mm of that prediction.
 
-The [launch file](src/uav_lab/launch/stand.launch.py) starts Gazebo, a one-way Gazebo-to-ROS bridge and the [telemetry node](src/uav_lab/scripts/stand_telemetry). The node selects the airframe transform and publishes the stamped pose on `/uav_lab/airframe_pose`.
+The [launch file](src/uav_lab/launch/stand.launch.py) starts Gazebo, a one-way Gazebo-to-ROS bridge and the [telemetry node](src/uav_lab/scripts/stand_telemetry). The node selects the airframe transform and publishes the stamped pose on `/uav_lab/airframe_pose` and the derived pressure in pascals on `/uav_lab/pressure`.
