@@ -14,7 +14,7 @@ source /opt/ros/humble/setup.bash
 colcon build --base-paths src --executor sequential
 source install/setup.bash
 export ROS_LOCALHOST_ONLY=1
-python3 scripts/check_stand.py --record /recording/poses.csv &
+python3 scripts/check_stand.py --record /recording/poses.csv --sensors /recording/sensors.csv &
 checker=$!
 # Background jobs inherit ignored SIGINT. Restore it in a dedicated launch group.
 setsid env --default-signal=INT ros2 launch uav_lab stand.launch.py > /tmp/stand.log 2>&1 &
@@ -35,6 +35,7 @@ wait "$checker" || checker_status=$?
 if ((checker_status != 0)); then
     cat /tmp/stand.log >&2
 fi
-python3 scripts/aerolab.py /recording/poses.csv | tee /recording/report.json
+python3 scripts/sensor_timing.py /recording/sensors.csv | tee /recording/timing.json || checker_status=1
+python3 scripts/aerolab.py /recording/poses.csv | tee /recording/report.json || checker_status=1
 exit "$checker_status"
 '

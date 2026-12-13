@@ -37,5 +37,7 @@ jobs:
           path: |
             artifacts/stand.*/poses.csv
             artifacts/stand.*/report.json
+            artifacts/stand.*/sensors.csv
+            artifacts/stand.*/timing.json
           if-no-files-found: error
           retention-days: 14

@@ -6,6 +6,7 @@ from geometry_msgs.msg import PoseStamped
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import FluidPressure
 from tf2_msgs.msg import TFMessage
 
 
@@ -13,6 +14,7 @@ class StandTelemetry(Node):
     def __init__(self):
         super().__init__('stand_telemetry')
         self.pose_publisher = self.create_publisher(PoseStamped, '/uav_lab/airframe_pose', 10)
+        self.pressure_publisher = self.create_publisher(FluidPressure, '/uav_lab/pressure', 10)
         self.pose_subscription = self.create_subscription(
             TFMessage, '/model/uav_stand/pose', self.publish_pose, qos_profile_sensor_data)
 
@@ -27,6 +29,11 @@ class StandTelemetry(Node):
             pose.pose.position.z = transform.transform.translation.z
             pose.pose.orientation = transform.transform.rotation
             self.pose_publisher.publish(pose)
+            # Ideal barometer over the short guide, with constant air density in kg/m³.
+            pressure = FluidPressure()
+            pressure.header = transform.header
+            pressure.fluid_pressure = 101325.0 - 1.225 * 9.81 * pose.pose.position.z
+            self.pressure_publisher.publish(pressure)
             break
 
 
