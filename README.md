@@ -1,6 +1,19 @@
-# UAV Stand Lab with ROS 2 Humble
+# AEROLAB · UAV Stand Lab with ROS 2 Humble
 
 An educational simulation of a quadrotor airframe on a vertical spring-damper stand in Gazebo Fortress. It uses the same Ubuntu 22.04, ROS 2 Humble, Gazebo Fortress and headless verification workflow as the humanoid project. The four rotors are visual geometry. The initial experiment uses gravity to move the airframe along the stand and measures its position in ROS 2.
+
+## Start with the recorded experiment
+
+Can a missing pose escape a check that only looks at final height? Run the three cases on the [recorded Gazebo data](evidence/stand.csv) using Python 3.10 or later. The replay uses the Python standard library.
+
+```bash
+python3 scripts/aerolab.py
+python3 scripts/test_aerolab.py -v
+```
+
+The experiment evaluates the original recording, removes one pose from a copy and adds a 20 mm height offset to a separate copy. Each result includes measured values and failure reasons. A passing experiment means every case produced the expected verdict. The first unexpected verdict stops the experiment and returns a nonzero exit code.
+
+[First lesson and worked exercise](docs/lessons/01-telemetry.md) · [Architecture and Codex tool setup](context/ARCHITECTURE.md) · [Project goals](GOALS.md) · [Current milestone](context/CURRENT_TASK.md)
 
 ## Headless verification
 
@@ -11,7 +24,7 @@ scripts/install
 scripts/validate
 ```
 
-The validation script builds the `uav_lab` package with `colcon`, starts a fresh Gazebo server with an isolated network and checks the live ROS 2 pose stream. GitHub Actions runs those same commands on Ubuntu 22.04.
+The validation script builds the `uav_lab` package with `colcon`, starts a fresh Gazebo server with an isolated network and checks the live ROS 2 pose stream. It prints a unique directory under `artifacts/` for the recorded `poses.csv` and the replay `report.json`. To repeat the analysis, pass the printed CSV path to `python3 scripts/aerolab.py`. GitHub Actions runs the same commands on Ubuntu 22.04 and retains the `stand-telemetry` artifact for 14 days.
 
 ## Interactive simulation
 

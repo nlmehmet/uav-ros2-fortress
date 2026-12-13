@@ -1,8 +1,12 @@
 #!/bin/bash
 set -eo pipefail
 cd "$(dirname "$0")/.."
-tar cf - src scripts | docker run --init --network none --rm -i uav-ros2-fortress:dev \
-    timeout 90 bash -ec '
+mkdir -p artifacts
+recording=$(mktemp -d "$PWD/artifacts/stand.XXXXXXXX")
+echo "Stand recording: $recording/poses.csv"
+tar cf - src scripts | docker run --init --network none --rm -i \
+    --mount "type=bind,src=$recording,dst=/recording" uav-ros2-fortress:dev \
+    timeout 90 bash -eo pipefail -c '
 mkdir /lab
 cd /lab
 tar xf -
@@ -10,7 +14,7 @@ source /opt/ros/humble/setup.bash
 colcon build --base-paths src --executor sequential
 source install/setup.bash
 export ROS_LOCALHOST_ONLY=1
-python3 scripts/check_stand.py &
+python3 scripts/check_stand.py --record /recording/poses.csv &
 checker=$!
 # Background jobs inherit ignored SIGINT. Restore it in a dedicated launch group.
 setsid env --default-signal=INT ros2 launch uav_lab stand.launch.py > /tmp/stand.log 2>&1 &
@@ -26,8 +30,11 @@ shutdown_launch() {
     wait "$launch" || true
 }
 trap shutdown_launch EXIT
-if ! wait "$checker"; then
+checker_status=0
+wait "$checker" || checker_status=$?
+if ((checker_status != 0)); then
     cat /tmp/stand.log >&2
-    exit 1
 fi
+python3 scripts/aerolab.py /recording/poses.csv | tee /recording/report.json
+exit "$checker_status"
 '
