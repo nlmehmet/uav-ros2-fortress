@@ -9,9 +9,14 @@ Build a reproducible educational lab for measuring how well software can recogni
 - Show which checks detect a dropped pose and a constant height bias. Stop on unexpected outcomes and keep a reproducible report.
 - Give Codex a read-only MCP tool to repeat each case. Verify tool discovery, structured results and rejection of unknown scenarios.
 
+## Phase 2 · Did the sensor miss a sample?
+
+- Trace a message through the ROS bridge and publish an ideal pressure reading alongside each pose.
+- Pair readings by simulation timestamp. Compare simulation and subscriber callback intervals using differences within each clock.
+- Distinguish a callback pause, a missing pressure sample and a pressure offset in [Lesson 2](docs/lessons/02-sensor-timing.md). Reproduce each case via the CLI and MCP.
+
 ## Next milestones
 
-1. Trace one message from the Gazebo publisher through the ROS bridge and measure the difference between simulation timestamps and receiver timing. Document the two clocks.
-2. Compare repeat runs, then quantify how measurement noise affects false alarms. Choose an evaluation set before tuning any thresholds.
-3. Add a dashboard for recorded runs and expose the evidence behind each verdict.
-4. Explore A2A for a separate validation agent. Require a versioned request, run identifier, evidence reference and a reproducible result before accepting a handoff.
+1. Compare repeat runs, then quantify how measurement noise affects false alarms. Choose an evaluation set before tuning any thresholds.
+2. Add a dashboard for recorded runs and expose the evidence behind each verdict.
+3. Explore A2A for a separate validation agent. Require a versioned request, run identifier, evidence reference and a reproducible result before accepting a handoff.

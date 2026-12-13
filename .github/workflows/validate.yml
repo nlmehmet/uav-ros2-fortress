@@ -18,6 +18,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python3 scripts/test_aerolab.py -v
+      - run: python3 scripts/test_sensor_timing.py -v
+      - run: python3 scripts/sensor_timing.py
       - run: python3 scripts/aerolab.py
       - run: python3 -m pip install -r requirements-mcp.txt
       - run: python3 scripts/check_mcp.py

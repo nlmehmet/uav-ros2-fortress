@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish the simulated test-stand airframe pose with its Gazebo timestamp."""
+"""Publish stand pose and ideal pressure with a shared Gazebo timestamp."""
 
 import rclpy
 from geometry_msgs.msg import PoseStamped

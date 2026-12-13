@@ -1,4 +1,4 @@
-"""Check the live ROS 2 pose stream against the stand's mechanical model."""
+"""Check stand motion and optionally record both ROS 2 sensor callbacks."""
 
 import argparse
 from pathlib import Path

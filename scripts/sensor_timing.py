@@ -6,9 +6,13 @@ import json
 import math
 from pathlib import Path
 from statistics import mean
-from typing import NamedTuple
+from typing import Literal, NamedTuple, get_args
 
 from stand_trace import GAP_LIMIT_NS, SAMPLE_COUNT
+
+
+REFERENCE = Path(__file__).resolve().parents[1] / 'evidence' / 'sensors.csv'
+Scenario = Literal['recorded', 'callback_pause', 'missing_pressure', 'pressure_bias']
 
 
 class Reading(NamedTuple):
@@ -109,12 +113,34 @@ def analyze(readings):
     }
 
 
+def replay(readings, scenario: Scenario):
+    """Apply at most one change to the observation stream in memory."""
+    if scenario == 'callback_pause':
+        # Insert a 50 ms pause halfway through the callback log, keeping its order.
+        midpoint = len(readings) // 2
+        readings = readings[:midpoint] + [
+            r._replace(received_ns=r.received_ns + 50_000_000) for r in readings[midpoint:]
+        ]
+    elif scenario == 'missing_pressure':
+        stamps = [r.stamp_ns for r in readings if r.channel == 'height_m']
+        if len(stamps) <= 30:
+            raise ValueError('Dropping pressure at pose 30 requires at least 31 poses')
+        readings = [r for r in readings if not (r.channel == 'pressure_pa' and r.stamp_ns == stamps[30])]
+    elif scenario == 'pressure_bias':
+        readings = [r._replace(value=r.value + 0.25) if r.channel == 'pressure_pa' else r
+                    for r in readings]
+    elif scenario != 'recorded':
+        raise ValueError(f'Unknown scenario: {scenario}')
+    return {'scenario': scenario, **analyze(readings)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('trace', type=Path)
+    parser.add_argument('trace', type=Path, nargs='?', default=REFERENCE)
+    parser.add_argument('--scenario', choices=get_args(Scenario), default='recorded')
     args = parser.parse_args()
     try:
-        report = analyze(read_readings(args.trace))
+        report = replay(read_readings(args.trace), args.scenario)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     print(json.dumps(report, indent=2, allow_nan=False))
