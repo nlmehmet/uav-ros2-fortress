@@ -30,9 +30,11 @@ shutdown_launch() {
     wait "$launch" || true
 }
 trap shutdown_launch EXIT
-if ! wait "$checker"; then
+checker_status=0
+wait "$checker" || checker_status=$?
+if ((checker_status != 0)); then
     cat /tmp/stand.log >&2
-    exit 1
 fi
 python3 scripts/aerolab.py /recording/poses.csv | tee /recording/report.json
+exit "$checker_status"
 '

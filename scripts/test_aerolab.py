@@ -33,6 +33,13 @@ class StandReplay(unittest.TestCase):
             self.assertEqual(len(report['results']), 1)
             self.assertIn('short_trace', report['results'][0]['failures'])
 
+    def test_extra_pose_does_not_mask_gap(self):
+        last = self.poses[-1]
+        samples = self.poses + [last._replace(stamp_ns=last.stamp_ns + 40_000_000)]
+        report = experiment(samples)
+        self.assertTrue(report['passed'], report)
+        self.assertEqual(report['results'][1]['failures'], ['timestamp_gap'])
+
     def test_timestamp_boundary_at_full_sample_count(self):
         for delta, fault in [(0, 'timestamp_order'), (60_000_000, None),
                              (60_000_001, 'timestamp_gap')]:

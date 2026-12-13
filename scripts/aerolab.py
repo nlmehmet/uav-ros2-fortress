@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Literal
 
-from stand_trace import evaluate, read_trace
+from stand_trace import SAMPLE_COUNT, evaluate, read_trace
 
 
 REFERENCE = Path(__file__).resolve().parents[1] / 'evidence' / 'stand.csv'
@@ -14,7 +14,7 @@ DROP_INDEX = 30
 BIAS_M = 0.020
 EXPECTED = {
     'baseline': [],
-    'missing_pose': ['short_trace', 'timestamp_gap'],
+    'missing_pose': ['timestamp_gap'],
     'height_bias': ['settled_height'],
 }
 
@@ -28,7 +28,10 @@ def replay(samples, scenario: Scenario):
         raise ValueError(f'Unknown scenario: {scenario}')
 
     result = evaluate(samples)
-    matched = result['failures'] == EXPECTED[scenario]
+    expected = EXPECTED[scenario]
+    if scenario == 'missing_pose' and len(samples) < SAMPLE_COUNT:
+        expected = ['short_trace', *expected]
+    matched = result['failures'] == expected
     if scenario == 'missing_pose':
         matched = matched and result['gap_after_indices'] == [DROP_INDEX - 1]
     return {'scenario': scenario, 'matched_expectation': matched, **result}
