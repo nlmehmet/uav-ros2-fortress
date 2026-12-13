@@ -16,3 +16,9 @@ jobs:
           persist-credentials: false
       - run: scripts/install
       - run: scripts/validate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stand-telemetry
+          path: artifacts/stand.*/poses.csv
+          retention-days: 14

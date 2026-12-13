@@ -1,7 +1,11 @@
 #!/bin/bash
 set -eo pipefail
 cd "$(dirname "$0")/.."
-tar cf - src scripts | docker run --init --network none --rm -i uav-ros2-fortress:dev \
+mkdir -p artifacts
+recording=$(mktemp -d "$PWD/artifacts/stand.XXXXXXXX")
+echo "Stand recording: $recording/poses.csv"
+tar cf - src scripts | docker run --init --network none --rm -i \
+    --mount "type=bind,src=$recording,dst=/recording" uav-ros2-fortress:dev \
     timeout 90 bash -ec '
 mkdir /lab
 cd /lab
@@ -10,7 +14,7 @@ source /opt/ros/humble/setup.bash
 colcon build --base-paths src --executor sequential
 source install/setup.bash
 export ROS_LOCALHOST_ONLY=1
-python3 scripts/check_stand.py &
+python3 scripts/check_stand.py --record /recording/poses.csv &
 checker=$!
 # Background jobs inherit ignored SIGINT. Restore it in a dedicated launch group.
 setsid env --default-signal=INT ros2 launch uav_lab stand.launch.py > /tmp/stand.log 2>&1 &
