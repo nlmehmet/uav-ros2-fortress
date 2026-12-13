@@ -12,9 +12,20 @@ source install/setup.bash
 export ROS_LOCALHOST_ONLY=1
 python3 scripts/check_stand.py &
 checker=$!
-ros2 launch uav_lab stand.launch.py > /tmp/stand.log 2>&1 &
+# Background jobs inherit ignored SIGINT. Restore it in a dedicated launch group.
+setsid env --default-signal=INT ros2 launch uav_lab stand.launch.py > /tmp/stand.log 2>&1 &
 launch=$!
-trap '\''kill -INT "$launch" 2>/dev/null || true; wait "$launch" || true'\'' EXIT
+shutdown_launch() {
+    for signal in INT TERM KILL; do
+        kill -s "$signal" -- "-$launch" 2>/dev/null || break
+        for attempt in {1..30}; do
+            kill -0 -- "-$launch" 2>/dev/null || break 2
+            sleep 0.1
+        done
+    done
+    wait "$launch" || true
+}
+trap shutdown_launch EXIT
 if ! wait "$checker"; then
     cat /tmp/stand.log >&2
     exit 1
