@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Publish the simulated test-stand airframe pose with its Gazebo timestamp."""
+
+import rclpy
+from geometry_msgs.msg import PoseStamped
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from tf2_msgs.msg import TFMessage
+
+
+class StandTelemetry(Node):
+    def __init__(self):
+        super().__init__('stand_telemetry')
+        self.pose_publisher = self.create_publisher(PoseStamped, '/uav_lab/airframe_pose', 10)
+        self.pose_subscription = self.create_subscription(
+            TFMessage, '/model/uav_stand/pose', self.publish_pose, qos_profile_sensor_data)
+
+    def publish_pose(self, message):
+        for transform in message.transforms:
+            if transform.child_frame_id.replace('::', '/') != 'uav_stand/airframe':
+                continue
+            pose = PoseStamped()
+            pose.header = transform.header
+            pose.pose.position.x = transform.transform.translation.x
+            pose.pose.position.y = transform.transform.translation.y
+            pose.pose.position.z = transform.transform.translation.z
+            pose.pose.orientation = transform.transform.rotation
+            self.pose_publisher.publish(pose)
+            break
+
+
+def main():
+    rclpy.init()
+    node = StandTelemetry()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
+
+
+if __name__ == '__main__':
+    main()

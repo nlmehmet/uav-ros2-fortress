@@ -1,0 +1,4 @@
+#!/bin/bash
+set -eo pipefail
+cd "$(dirname "$0")/.."
+docker build -t uav-ros2-fortress:dev - < Dockerfile

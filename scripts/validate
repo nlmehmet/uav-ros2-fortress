@@ -1,0 +1,22 @@
+#!/bin/bash
+set -eo pipefail
+cd "$(dirname "$0")/.."
+tar cf - src scripts | docker run --init --network none --rm -i uav-ros2-fortress:dev \
+    timeout 90 bash -ec '
+mkdir /lab
+cd /lab
+tar xf -
+source /opt/ros/humble/setup.bash
+colcon build --base-paths src --executor sequential
+source install/setup.bash
+export ROS_LOCALHOST_ONLY=1
+python3 scripts/check_stand.py &
+checker=$!
+ros2 launch uav_lab stand.launch.py > /tmp/stand.log 2>&1 &
+launch=$!
+trap '\''kill -INT "$launch" 2>/dev/null || true; wait "$launch" || true'\'' EXIT
+if ! wait "$checker"; then
+    cat /tmp/stand.log >&2
+    exit 1
+fi
+'
