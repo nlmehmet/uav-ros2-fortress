@@ -7,18 +7,35 @@ on:
 permissions:
   contents: read
 jobs:
+  replay:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python3 scripts/test_aerolab.py -v
+      - run: python3 scripts/aerolab.py
+      - run: python3 -m pip install -r requirements-mcp.txt
+      - run: python3 scripts/check_mcp.py
   stand:
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: scripts/install
       - run: scripts/validate
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: stand-telemetry
-          path: artifacts/stand.*/poses.csv
+          path: |
+            artifacts/stand.*/poses.csv
+            artifacts/stand.*/report.json
+          if-no-files-found: error
           retention-days: 14

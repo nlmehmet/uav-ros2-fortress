@@ -6,7 +6,7 @@ recording=$(mktemp -d "$PWD/artifacts/stand.XXXXXXXX")
 echo "Stand recording: $recording/poses.csv"
 tar cf - src scripts | docker run --init --network none --rm -i \
     --mount "type=bind,src=$recording,dst=/recording" uav-ros2-fortress:dev \
-    timeout 90 bash -ec '
+    timeout 90 bash -eo pipefail -c '
 mkdir /lab
 cd /lab
 tar xf -
@@ -34,4 +34,5 @@ if ! wait "$checker"; then
     cat /tmp/stand.log >&2
     exit 1
 fi
+python3 scripts/aerolab.py /recording/poses.csv | tee /recording/report.json
 '
